@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useFileSystemActions } from "contexts/fileSystem";
 import { useProcessesActions } from "contexts/process";
 import { rosterAgentId } from "utils/rosterProfile";
 
@@ -24,6 +25,7 @@ const harnessBase = (): string => {
 
 const RosterBridge = () => {
   const { open } = useProcessesActions();
+  const { readFile, writeFile, exists } = useFileSystemActions();
   const busy = useRef(false);
 
   useEffect(() => {
@@ -68,6 +70,31 @@ const RosterBridge = () => {
             command.id,
             window.location.pathname === "/" ? "Desktop is showing." : `At ${window.location.pathname}`,
           );
+          return;
+        }
+
+        if (command.kind === "read" && command.payload) {
+          const path = command.payload.startsWith("/") ? command.payload : `/${command.payload}`;
+
+          if (!(await exists(path))) {
+            await report(command.id, `${path} does not exist on this machine.`, true);
+            return;
+          }
+
+          const data = await readFile(path);
+
+          await report(command.id, data.toString("utf8").slice(0, 2000));
+          return;
+        }
+
+        if (command.kind === "write" && command.payload) {
+          const split = command.payload.indexOf("\n");
+          const rawPath = split === -1 ? command.payload : command.payload.slice(0, split);
+          const body = split === -1 ? "" : command.payload.slice(split + 1);
+          const path = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+
+          await writeFile(path, Buffer.from(body, "utf8"), true);
+          await report(command.id, `Wrote ${body.length} characters to ${path}.`);
           return;
         }
 
