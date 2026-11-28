@@ -1,4 +1,45 @@
-: React.TouchEventHandler;
+import { useRef, useState } from "react";
+import { TRANSITIONS_IN_MILLISECONDS } from "utils/constants";
+import { isSafari } from "utils/functions";
+
+export type MenuItem = {
+  action?: () => void;
+  checked?: boolean;
+  disabled?: boolean;
+  icon?: string;
+  label?: string;
+  menu?: MenuItem[];
+  primary?: boolean;
+  seperator?: boolean;
+  SvgIcon?: FC;
+  toggle?: boolean;
+  tooltip?: string;
+};
+
+export type MenuState = {
+  items?: MenuItem[];
+  label?: string;
+  staticX?: number;
+  staticY?: number;
+  x?: number;
+  y?: number;
+};
+
+export type CaptureTriggerEvent = React.MouseEvent | React.TouchEvent;
+
+type MenuOptions = {
+  staticX?: number;
+  staticY?: number;
+};
+
+export type ContextMenuCapture = {
+  onContextMenuCapture: (
+    event?: CaptureTriggerEvent,
+    domRect?: DOMRect,
+    options?: MenuOptions
+  ) => void;
+  onTouchEnd?: React.TouchEventHandler;
+  onTouchMove?: React.TouchEventHandler;
   onTouchStart?: React.TouchEventHandler;
 };
 
