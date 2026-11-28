@@ -1,11 +1,10 @@
 {
-  "name": "daedalos",
+  "name": "rosteros",
   "version": "2.0.0",
-  "description": "Desktop environment in the browser",
+  "description": "RosterOS — the machine your Roster agent works on.",
   "author": {
-    "name": "Dustin Brett",
-    "email": "dustinbrett@gmail.com",
-    "url": "https://dustinbrett.com"
+    "name": "OkeyMeta",
+    "url": "https://okeymeta.com.ng"
   },
   "license": "MIT",
   "browserslist": [
@@ -22,8 +21,6 @@
     "build:fs:public": "node scripts/fs2json.js --exclude .index,private --out public/.index/fs.9p.json ./public",
     "build:minify": "node scripts/minifyHtml.js && node scripts/minifyJs.js",
     "build:prebuild": "node scripts/robots.js && node scripts/rssBuilder.js && node scripts/searchIndex.js && node scripts/preloadIcons.js && node scripts/cacheShortcuts.js && yarn build:fs:public && yarn build:fs:private",
-    "docker:build": "docker build -t daedalos .",
-    "docker:run": "docker run -dp 3000:3000 --rm --name daedalos daedalos",
     "dev": "next dev --webpack",
     "dev:ssl": "cross-env TRUST_STORES=system next dev --webpack --experimental-https",
     "e2e": "playwright test",
@@ -146,5 +143,6 @@
     "webpack": "^5.111.1",
     "xlsx": "^0.18.5",
     "xterm": "^5.3.0"
-  }
+  },
+  "alias": "RosterOS"
 }
