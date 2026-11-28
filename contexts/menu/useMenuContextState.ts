@@ -1,45 +1,4 @@
-import { useRef, useState } from "react";
-import { TRANSITIONS_IN_MILLISECONDS } from "utils/constants";
-import { isSafari } from "utils/functions";
-
-export type MenuItem = {
-  action?: () => void;
-  checked?: boolean;
-  disabled?: boolean;
-  icon?: string;
-  label?: string;
-  menu?: MenuItem[];
-  primary?: boolean;
-  seperator?: boolean;
-  SvgIcon?: FC;
-  toggle?: boolean;
-  tooltip?: string;
-};
-
-export type MenuState = {
-  items?: MenuItem[];
-  label?: string;
-  staticX?: number;
-  staticY?: number;
-  x?: number;
-  y?: number;
-};
-
-export type CaptureTriggerEvent = React.MouseEvent | React.TouchEvent;
-
-type MenuOptions = {
-  staticX?: number;
-  staticY?: number;
-};
-
-export type ContextMenuCapture = {
-  onContextMenuCapture: (
-    event?: CaptureTriggerEvent,
-    domRect?: DOMRect,
-    options?: MenuOptions
-  ) => void;
-  onTouchEnd?: React.TouchEventHandler;
-  onTouchMove?: React.TouchEventHandler;
+: React.TouchEventHandler;
   onTouchStart?: React.TouchEventHandler;
 };
 
@@ -84,8 +43,9 @@ const useMenuContextState = (): {
       if (event && !keyboardClick) {
         if (event.cancelable) event.preventDefault();
 
-        ({ pageX: x, pageY: y } =
-          "touches" in event ? event.touches.item?.(0) || event : event);
+        const point = ("touches" in event ? event.touches.item?.(0) || event : event) as { pageX?: number; pageY?: number };
+        x = point.pageX ?? x;
+        y = point.pageY ?? y;
       } else if (menuRect) {
         const { height, x: inputX, y: inputY } = menuRect;
 
