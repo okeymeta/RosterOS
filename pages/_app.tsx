@@ -2,6 +2,7 @@
 import "utils/polyfills";
 import { type AppProps } from "next/app";
 import { ErrorBoundary } from "components/pages/ErrorBoundary";
+import RosterBoot from "components/system/RosterBoot";
 import Metadata from "components/pages/Metadata";
 import StyledApp from "components/pages/StyledApp";
 import { FileSystemProvider } from "contexts/fileSystem";
@@ -16,6 +17,7 @@ const App: FC<AppProps> = ({ Component: Index, pageProps }) => (
       <FileSystemProvider>
         <SessionProvider>
           <ErrorBoundary>
+            <RosterBoot />
             <Metadata />
             <StyledApp>
               <MenuProvider>

@@ -12,6 +12,7 @@ import {
   ONE_TIME_PASSIVE_EVENT,
 } from "utils/constants";
 import { getExtension } from "utils/functions";
+import { rosterProfileSuffix } from "utils/rosterProfile";
 
 type BFSFS = { [key: string]: BFSFS | null };
 type FS9PV3 = [
@@ -38,7 +39,9 @@ export const KEYVAL_STORE_NAME = "keyval";
 
 export const KEYVAL_DB = `${KEYVAL_STORE_NAME}-store`;
 
-export const BROWSER_FS_DB = "browserfs";
+// One filesystem per agent. Two agents on one device never see each other's
+// files, because they are not even in the same database.
+export const BROWSER_FS_DB = `browserfs${rosterProfileSuffix}`;
 
 const IDX_SIZE = 1;
 const IDX_MTIME = 2;
