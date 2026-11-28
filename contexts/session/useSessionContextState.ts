@@ -77,6 +77,20 @@ const useSessionContextState = (
     Object.create(null) as IconPositions
   );
   const [wallpaperFit, setWallpaperFit] = useState(DEFAULT_WALLPAPER_FIT);
+  // The wallpapers this fork used to ship. A saved session that still points at one
+  // of them is migrated to our own, so nobody is left running the WebGL galaxy on
+  // hardware that does not need it. A wallpaper the person chose themselves is
+  // left alone.
+  const STOCK_WALLPAPERS = new Set([
+    "COASTAL_LANDSCAPE",
+    "GALAXY",
+    "HELLXELLS",
+    "HEXELLS",
+    "MATRIX",
+    "STABLE_DIFFUSION",
+    "VANTA",
+  ]);
+
   const [wallpaperImage, setWallpaperImage] = useState(DEFAULT_WALLPAPER);
   const [runHistory, setRunHistory] = useState<string[]>([]);
   const [recentFiles, setRecentFiles] = useState<RecentFiles>([]);
@@ -261,7 +275,9 @@ const useSessionContextState = (
         }
 
         const sessionWallpaperImage =
-          session.wallpaperImage || DEFAULT_WALLPAPER;
+          session.wallpaperImage && !STOCK_WALLPAPERS.has(session.wallpaperImage.split(" ")[0])
+      ? session.wallpaperImage
+      : DEFAULT_WALLPAPER;
 
         // GALAXY is fully self-contained (no external libs), so there is
         // nothing to preload and no reason to fetch its fallback chunk
