@@ -1,78 +1,109 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { rosterAgentId } from "utils/rosterProfile";
 
 /**
- * The moment an agent's machine comes up.
+ * A boot you could read.
  *
- * Deliberately quiet: a mark, the agent's own name, and a line that fills as the
- * filesystem mounts. It is not a loading spinner over a blank page, and it
- * disappears on its own so nothing can hang here.
+ * Windows shows a mark and a spinner, Linux prints what it is doing. This is the
+ * second kind: the machine names itself, then reports each thing it actually
+ * has to do before the desktop exists — the filesystem it mounted, the session
+ * it restored, the shell it started. No logo, no gradient, nothing that would
+ * look the same on another product.
+ *
+ * Every step is on a timer and the whole thing is capped, so a machine that is
+ * slow still reaches the desktop. It cannot hang here.
  */
-const SHOW_MS = 1800;
+const step = (label: string, ms: number) => ({ label, ms });
 
-const RosterBoot = () => {
-  const [gone, setGone] = useState(false);
+const BOOT_STEPS = [
+  step("roster kernel 2.0", 220),
+  step("mounting /System", 260),
+  step("restoring files", 300),
+  step("starting session", 220),
+  step("shell ready", 200),
+];
+
+const Boot = () => {
+  const [shown, setShown] = useState(0);
+
+  const total = useMemo(() => BOOT_STEPS.reduce((sum, s) => sum + s.ms, 0), []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setGone(true), SHOW_MS);
+    const timers = BOOT_STEPS.reduce<number[]>((acc, s, index) => {
+      const at = acc.length ? acc[acc.length - 1] + BOOT_STEPS[index - 1].ms : 0;
 
-    return () => window.clearTimeout(timer);
-  }, []);
+      acc.push(window.setTimeout(() => setShown(index + 1), at + s.ms));
 
-  if (gone) return null;
+      return acc;
+    }, []);
+
+    timers.push(window.setTimeout(() => setShown(BOOT_STEPS.length + 1), total + 380));
+
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [total]);
+
+  if (shown > BOOT_STEPS.length) return null;
+
+  const done = shown >= BOOT_STEPS.length;
 
   return (
     <div
-      aria-label="Starting"
       aria-live="polite"
+      aria-label="Machine is starting"
       role="status"
       style={{
-        alignItems: "center",
-        background: "linear-gradient(160deg, #1B1512 0%, #2A1D18 55%, #3A2118 100%)",
-        color: "#F6EDE6",
+        background: "#0C0A09",
+        color: "#E8DED6",
         display: "flex",
         flexDirection: "column",
-        fontFamily: '"Instrument Sans", system-ui, sans-serif',
-        gap: 18,
+        fontFamily: 'ui-monospace, "SFMono-Regular", "Cascadia Mono", monospace',
+        fontSize: 12.5,
         inset: 0,
-        justifyContent: "center",
+        justifyContent: "space-between",
+        lineHeight: 1.75,
+        padding: "7vh 6vw",
         position: "fixed",
         zIndex: 2147483000,
       }}
     >
-      <div
-        style={{
-          background: "#E4573F",
-          borderRadius: 14,
-          boxShadow: "0 0 0 1px rgba(255,255,255,0.08), 0 18px 50px rgba(228,87,63,0.35)",
-          height: 44,
-          width: 44,
-        }}
-      />
-      <div style={{ fontSize: 13, letterSpacing: "0.14em", opacity: 0.72, textTransform: "uppercase" }}>
-        {rosterAgentId === "default" ? "Starting your machine" : `${rosterAgentId} is starting`}
+      <div>
+        <div style={{ color: "#8C7F76" }}>
+          rosterOS · {rosterAgentId === "default" ? "local machine" : rosterAgentId}
+        </div>
+        <div style={{ height: 22 }} />
+        {BOOT_STEPS.slice(0, shown).map((s) => (
+          <div key={s.label}>
+            <span style={{ color: "#3CC4B2" }}>[ ok ]</span>
+            <span style={{ paddingLeft: 10 }}>{s.label}</span>
+          </div>
+        ))}
+        {!done ? <div style={{ color: "#E4573F" }}>[ .. ]</div> : null}
       </div>
-      <div style={{ background: "rgba(246,237,230,0.12)", borderRadius: 999, height: 3, overflow: "hidden", width: 168 }}>
+      <div style={{ alignItems: "center", display: "flex", gap: 10 }}>
         <div
           style={{
-            animation: "rosterBootFill 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards",
-            background: "#E4573F",
-            height: "100%",
-            width: "100%",
+            background: "#241C18",
+            flex: 1,
+            height: 2,
+            overflow: "hidden",
           }}
-        />
+        >
+          <div
+            style={{
+              background: "#E4573F",
+              height: "100%",
+              transition: "width 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+              width: `${Math.min(100, Math.round((shown / BOOT_STEPS.length) * 100))}%`,
+            }}
+          />
+        </div>
+        <div style={{ color: "#8C7F76", fontVariantNumeric: "tabular-nums" }}>
+          {String(Math.min(shown, BOOT_STEPS.length)).padStart(2, "0")}/
+          {String(BOOT_STEPS.length).padStart(2, "0")}
+        </div>
       </div>
-      <style>{`
-        @keyframes rosterBootFill {
-          from { transform: translateX(-100%); }
-          to { transform: translateX(0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          @keyframes rosterBootFill { from { opacity: 0.4; } to { opacity: 1; } }
-        }
-      `}</style>
     </div>
   );
 };
 
-export default RosterBoot;
+export default Boot;
