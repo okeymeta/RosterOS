@@ -25,7 +25,7 @@ export const DEFAULT_CLOSE_EFFECT = "None";
 export const DEFAULT_THEME: ThemeName = "defaultTheme";
 
 // Our own wallpaper, so a fresh machine looks like Roster from the first frame.
-export const DEFAULT_WALLPAPER = "/System/Wallpapers/roster.png";
+export const DEFAULT_WALLPAPER = "ROSTER";
 
 export const DEFAULT_WALLPAPER_FIT: WallpaperFit = "fill";
 
