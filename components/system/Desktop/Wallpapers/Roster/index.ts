@@ -7,7 +7,7 @@
  * rate, stops when the tab is hidden, and stops entirely under reduced motion.
  * It runs on the device it is displayed on, so it costs us nothing to serve.
  */
-const EMBERS = 26;
+const EMBERS = 34;
 
 const Roster = async (el?: HTMLElement | null): Promise<void> => {
   if (!el) return;
@@ -30,7 +30,7 @@ const Roster = async (el?: HTMLElement | null): Promise<void> => {
   const speed = reduced ? 0 : 1;
   const embers = Array.from({ length: EMBERS }, () => ({
     drift: 0.25 + Math.random() * 0.55,
-    radius: 20 + Math.random() * 130,
+    radius: 60 + Math.random() * 220,
     x: Math.random(),
     y: Math.random(),
   }));
@@ -52,7 +52,7 @@ const Roster = async (el?: HTMLElement | null): Promise<void> => {
       const y = ember.y + Math.sin(t * 0.12 * ember.drift + i) * 0.02;
       const grd = context.createRadialGradient(x * width, y * height, 0, x * width, y * height, ember.radius);
 
-      grd.addColorStop(0, i % 3 === 0 ? "rgba(228,87,63,0.20)" : "rgba(180,96,64,0.10)");
+      grd.addColorStop(0, i % 3 === 0 ? "rgba(228,87,63,0.34)" : "rgba(186,104,66,0.20)");
       grd.addColorStop(1, "rgba(11,9,8,0)");
       context.fillStyle = grd;
       context.beginPath();

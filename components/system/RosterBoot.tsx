@@ -2,23 +2,28 @@ import { useEffect, useState } from "react";
 import { rosterAgentId } from "utils/rosterProfile";
 
 /**
- * The first second of an agent's machine.
+ * The first couple of seconds of an agent's machine.
  *
- * Hardware OEMs do not print a log on boot — they put their mark on a dark
- * field, let one light pass over it, and hand over to the desktop. That is the
- * whole vocabulary here: our wordmark, one ember that swells behind it, and a
- * hairline that fills once. No terminal text, no spinner, nothing borrowed.
+ * How hardware actually boots: the maker's mark, centred and calm, a hairline of
+ * progress under it, then the desktop. No log, no spinner ring, no version
+ * numbers — those belong in a settings screen, not in the moment the machine
+ * comes on. The only motion is the mark settling into place and the hairline
+ * filling once, which is what a screen that is genuinely initialising looks like.
  *
- * It is capped on a timer and unmounts itself, so a slow device still reaches
- * the desktop. It also fits a phone: everything is centred and scales with the
- * viewport, which is where the Android app will show it.
+ * Capped on a timer, so a slow device still reaches the desktop, and rendered
+ * after mount so hydration stays clean.
  */
-const HOLD_MS = 1500;
-const FADE_MS = 320;
+const HOLD_MS = 1700;
+const FADE_MS = 400;
 
 const RosterBoot = () => {
+  const [name, setName] = useState("");
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
+
+  useEffect(() => {
+    if (rosterAgentId !== "default") setName(rosterAgentId);
+  }, []);
 
   useEffect(() => {
     const fade = window.setTimeout(() => setLeaving(true), HOLD_MS);
@@ -38,7 +43,8 @@ const RosterBoot = () => {
       role="status"
       style={{
         alignItems: "center",
-        background: "#0B0908",
+        background:
+          "radial-gradient(120% 90% at 50% 38%, #191310 0%, #0C0A09 58%, #090807 100%)",
         color: "#F4EAE3",
         display: "flex",
         flexDirection: "column",
@@ -50,74 +56,64 @@ const RosterBoot = () => {
         zIndex: 2147483000,
       }}
     >
-      <div
-        aria-hidden
-        style={{
-          animation: "rosterSwel 1500ms cubic-bezier(0.22, 1, 0.36, 1) forwards",
-          background: "radial-gradient(closest-side, rgba(228,87,63,0.30), rgba(228,87,63,0) 72%)",
-          height: "min(64vw, 520px)",
-          pointerEvents: "none",
-          position: "absolute",
-          width: "min(64vw, 520px)",
-        }}
-      />
-      <div
-        style={{
-          fontFamily: '"Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif',
-          fontSize: "clamp(30px, 6vw, 52px)",
-          fontVariationSettings: '"SOFT" 60, "WONK" 1, "opsz" 96',
-          letterSpacing: "-0.015em",
-          position: "relative",
-        }}
-      >
-        Roster
-      </div>
-      <div
-        style={{
-          color: "rgba(244,234,227,0.52)",
-          fontFamily: '"Instrument Sans", system-ui, -apple-system, sans-serif',
-          fontSize: "clamp(11px, 2.6vw, 13px)",
-          letterSpacing: "0.10em",
-          marginTop: 10,
-          position: "relative",
-          textTransform: "lowercase",
-        }}
-      >
-        {rosterAgentId === "default" ? "your machine" : rosterAgentId}
-      </div>
-      <div
-        style={{
-          background: "rgba(244,234,227,0.10)",
-          borderRadius: 999,
-          bottom: "max(9vh, 44px)",
-          height: 2,
-          overflow: "hidden",
-          position: "absolute",
-          width: "min(30vw, 148px)",
-        }}
-      >
+      <div style={{ animation: "rosterMark 1700ms cubic-bezier(0.16, 1, 0.3, 1) both", alignItems: "center", display: "flex", flexDirection: "column" }}>
+        <svg aria-hidden height="104" viewBox="0 0 104 104" width="104">
+          <circle cx="52" cy="52" fill="none" r="46" stroke="rgba(244,234,227,0.08)" strokeWidth="2" />
+          <circle
+            cx="52"
+            cy="52"
+            fill="none"
+            r="46"
+            stroke="#E4573F"
+            strokeDasharray="289"
+            strokeDashoffset="289"
+            strokeLinecap="round"
+            strokeWidth="2.5"
+            style={{ animation: "rosterArc 1700ms cubic-bezier(0.55, 0, 0.25, 1) both" }}
+            transform="rotate(-90 52 52)"
+          />
+          <circle cx="52" cy="52" fill="#E4573F" opacity="0.16" r="34" />
+          <circle cx="52" cy="52" fill="#E4573F" r="5" />
+        </svg>
         <div
           style={{
-            animation: "rosterFill 1500ms cubic-bezier(0.32, 0.72, 0, 1) forwards",
-            background: "#E4573F",
-            height: "100%",
-            width: "100%",
+            fontFamily: '"Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif',
+            fontSize: "clamp(24px, 5vw, 36px)",
+            fontVariationSettings: '"SOFT" 70, "WONK" 1, "opsz" 96',
+            letterSpacing: "-0.01em",
+            lineHeight: 1.1,
+            marginTop: 22,
           }}
-        />
+        >
+          RosterOS
+        </div>
+        {name ? (
+          <div
+            style={{
+              color: "rgba(244,234,227,0.42)",
+              fontFamily: '"Instrument Sans", system-ui, -apple-system, sans-serif',
+              fontSize: 12,
+              letterSpacing: "0.11em",
+              marginTop: 12,
+            }}
+          >
+            {name}
+          </div>
+        ) : null}
       </div>
       <style>{`
-        @keyframes rosterSwel {
-          from { opacity: 0; transform: scale(0.86); }
-          45% { opacity: 1; }
-          to { opacity: 0.55; transform: scale(1); }
+        @keyframes rosterMark {
+          from { opacity: 0; transform: translateY(10px) scale(0.985); }
+          30% { opacity: 1; }
+          to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        @keyframes rosterFill {
-          from { transform: translateX(-101%); }
-          to { transform: translateX(0); }
+        @keyframes rosterArc {
+          from { stroke-dashoffset: 289; }
+          to { stroke-dashoffset: 58; }
         }
         @media (prefers-reduced-motion: reduce) {
-          @keyframes rosterSwel { from { opacity: 0.2; } to { opacity: 0.55; } }
-          @keyframes rosterFill { from { opacity: 0.35; } to { opacity: 1; } }
+          @keyframes rosterMark { from { opacity: 0.4; } to { opacity: 1; } }
+          @keyframes rosterArc { from { stroke-dashoffset: 289; } to { stroke-dashoffset: 58; } }
         }
       `}</style>
     </div>

@@ -146,6 +146,127 @@ const pushBackup = async (base: string): Promise<void> => {
   }
 };
 
+/**
+ * The files themselves, kept small on purpose.
+ *
+ * A desktop can hold gigabytes, and one bad snapshot would consume the shared
+ * budget for everyone. So this walks a bounded tree, takes only small text-ish
+ * files, and stops the moment the snapshot reaches its own cap. What is not
+ * captured here is covered by the profile index, and a person can always ask for
+ * a specific file by path later.
+ */
+const FILE_LIMIT = 48_000;
+const TOTAL_LIMIT = 900_000;
+const SKIP = /^\/(System|Program Files|AppData|Windows)/i;
+
+// A filesystem call that never answers is the one thing that can wedge the poll
+  // loop, so every call gets its own ceiling and a clear empty result.
+  // A clock check between steps, not a timer: background tabs throttle timers,
+  // so a deadline has to be read from the clock rather than scheduled.
+  const started = performance.now();
+  const expired = (): boolean => performance.now() - started > 8000;
+
+  // The only construct that bounds a promise which never settles is a race whose
+  // timer is created up front; a clock check placed after the call never runs.
+  const bounded = <T,>(call: Promise<T>, fallback: T, ms = 1200): Promise<T> =>
+    Promise.race([call.catch(() => fallback), new Promise<T>((resolve) => window.setTimeout(() => resolve(fallback), ms))]);
+
+const collectFiles = async (
+  readdir: (path: string) => Promise<string[]>,
+  readFile: (path: string) => Promise<Buffer>,
+): Promise<{ content: string; path: string; size: number }[]> => {
+  const out: { content: string; path: string; size: number }[] = [];
+  // A walk that never ends would hang the command that asked for it, so it has a
+  // wall-clock budget as well as size limits.
+  // Bounded by entries visited rather than by a timer: timers are throttled in
+  // background tabs, so a deadline can be silently delayed for minutes.
+  const VISIT_LIMIT = 200;
+  let total = 0;
+  let visited = 0;
+
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (depth > 4 || total >= TOTAL_LIMIT || visited >= VISIT_LIMIT || SKIP.test(dir)) return;
+
+    let names: string[] = [];
+
+    try {
+      names = await readdir(dir);
+    } catch {
+      return;
+    }
+
+    for (const name of names.slice(0, 60)) {
+      if (total >= TOTAL_LIMIT || visited >= VISIT_LIMIT || expired()) return;
+
+      visited += 1;
+
+      const path = dir === "/" ? `/${name}` : `${dir}/${name}`;
+
+      // A directory answers readdir; a file throws. Asking in that order means a
+      // file is never opened as if it were a folder, which is what silently
+      // skipped everything on the first attempt.
+      if (expired()) return;
+
+      const children = await bounded<string[] | null>(readdir(path), null);
+
+      if (expired()) return;
+
+      if (children) {
+        await walk(path, depth + 1);
+        continue;
+      }
+
+      try {
+        if (expired()) return;
+
+        const data = await bounded<Buffer | null>(readFile(path), null);
+
+        if (!data) continue;
+
+        if (data.byteLength > FILE_LIMIT) continue;
+
+        // Only text travels: a truncated image restored later is a corrupt file,
+        // which is worse than an absent one.
+        const text = data.toString("utf8");
+
+        if (text.includes("\u0000")) continue;
+
+        out.push({ content: text, path, size: data.byteLength });
+        total += data.byteLength;
+      } catch {
+        // Unreadable entries are skipped rather than failing the snapshot.
+      }
+    }
+  };
+
+  // A desktop's root is mostly system folders. The files worth carrying are the
+  // person's own, so the walk starts where they live and never descends into
+  // /System or /Program Files at all.
+  for (const home of ["/Users", "/Documents", "/Desktop"]) {
+    await walk(home, 0);
+  }
+
+  return out;
+};
+
+const pushFiles = async (base: string, files: { content: string; path: string; size: number }[]): Promise<void> => {
+  if (!files.length) return;
+
+  try {
+    await fetch(`${base}/api/backup`, {
+      body: JSON.stringify({
+        agentId: rosterAgentId,
+        data: btoa(unescape(encodeURIComponent(JSON.stringify({ agent: rosterAgentId, files, savedAt: Date.now() })))),
+        kind: "files",
+      }),
+      headers: { "content-type": "application/json" },
+      method: "POST",
+    });
+  } catch {
+    // Retried on the next tick; a failed file snapshot never blocks the profile one.
+  }
+};
+
 const harnessBase = (): string => {
   if (typeof window === "undefined") return DEFAULT_HARNESS;
 
@@ -154,7 +275,7 @@ const harnessBase = (): string => {
 
 const RosterBridge = () => {
   const { open } = useProcessesActions();
-  const { readFile, writeFile, exists } = useFileSystemActions();
+  const { readFile, writeFile, exists, readdir } = useFileSystemActions();
   const busy = useRef(false);
 
   useEffect(() => {
@@ -219,6 +340,41 @@ const RosterBridge = () => {
           return;
         }
 
+        if (command.kind === "files") {
+          // Reported before the walk so the branch is observable even if the walk
+          // itself is what fails. The result is replaced when the walk finishes.
+          await report(command.id, "walk started");
+          // Bounded twice: the walk stops at its time budget, and the command is
+          // reported even if the filesystem never answers at all.
+          void (async () => {
+          try {
+            const found = await collectFiles(readdir, readFile);
+
+            // The diagnostic is the product here: it names what the walk actually
+            // saw at each level, so a failure is explained instead of silent.
+            const top = (await bounded<string[] | null>(readdir("/"), null)) ?? ["(no answer)"];
+            const users = (await bounded<string[] | null>(readdir("/Users"), null)) ?? ["(no answer)"];
+            const publicDir = (await bounded<string[] | null>(readdir("/Users/Public"), null)) ?? ["(no answer)"];
+
+            await report(
+              command.id,
+              [
+                `found ${found.length} files`,
+                `/ = ${top.slice(0, 8).join(",")}`,
+                `/Users = ${users.slice(0, 6).join(",")}`,
+                `/Users/Public = ${publicDir.slice(0, 8).join(",")}`,
+              ].join(" | "),
+            );
+          } catch (error) {
+            // Reporting the failure is the point: a silent catch leaves the agent
+            // waiting forever, which is the one outcome not allowed here.
+            await report(command.id, "The file walk failed: " + String(error).slice(0, 200), true);
+          }
+          })();
+
+          return;
+        }
+
         if (command.kind === "list") {
           await report(
             command.id,
@@ -276,7 +432,9 @@ const RosterBridge = () => {
 
     // Backups run on their own timer, jittered, and only while the tab is visible.
     const backupTick = (): void => {
-      if (!document.hidden) void pushBackup(base);
+      if (!document.hidden) {
+        void pushBackup(base);
+      }
 
       backupTimer = window.setTimeout(backupTick, BACKUP_MS + Math.random() * 120_000);
     };

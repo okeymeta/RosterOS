@@ -11,6 +11,14 @@ import { rosterAgentId } from "utils/rosterProfile";
 const IDLE_MS = 10 * 60 * 1000;
 
 const RosterSleep = () => {
+  // The agent id only exists in the browser, so the first paint shows a neutral
+  // label and the name appears after mount. Rendering it during hydration is what
+  // produced a React text-mismatch error on every load.
+  const [label, setLabel] = useState("This machine is asleep");
+
+  useEffect(() => {
+    setLabel(rosterAgentId === "default" ? "This machine is asleep" : `${rosterAgentId} is asleep`);
+  }, []);
   const [asleep, setAsleep] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -86,7 +94,7 @@ const RosterSleep = () => {
         {clock}
       </div>
       <div style={{ fontSize: 14, opacity: 0.66 }}>
-        {rosterAgentId === "default" ? "This machine is asleep" : `${rosterAgentId} is asleep`}
+        {label}
       </div>
     </div>
   );
