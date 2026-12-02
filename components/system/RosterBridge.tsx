@@ -15,7 +15,7 @@ import { readVisits } from "utils/rosterVisits";
  * Polling stops while the tab is hidden, so a background tab is not a network
  * drain, and it resumes the moment the person comes back.
  */
-const DEFAULT_HARNESS = "https://roster-harness.okechukwu-nwaozor.workers.dev";
+const DEFAULT_HARNESS = "https://agents.okeymeta.com.ng";
 const POLL_MS = 4000;
 
 /**
