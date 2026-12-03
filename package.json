@@ -68,6 +68,7 @@
     "isomorphic-git": "^1.43.0",
     "mediainfo.js": "0.3.8",
     "minimist": "^1.2.8",
+    "modern-screenshot": "^4.7.0",
     "motion": "^14.0.0",
     "multiformats": "^14.0.5",
     "music-metadata-browser": "^2.5.11",

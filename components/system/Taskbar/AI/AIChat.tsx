@@ -408,6 +408,7 @@ const AIChat: FC<AIChatProps> = ({ toggleAI }) => {
     setResponding(true);
     setResponseError(undefined);
 
+
     if (imagePrompt) {
       // The session is rebuilt from history since it never sees this exchange
       resetSession();
